@@ -14,7 +14,10 @@ export default async (request) => {
     });
   }
   try {
-    const body = await request.text();
+    // 모델명은 서버에서 일괄 지정 (Netlify 환경변수 CLAUDE_MODEL 우선, 없으면 기본값)
+    const payload = JSON.parse(await request.text());
+    payload.model = Netlify.env.get("CLAUDE_MODEL") || "claude-sonnet-5-5";
+    const body = JSON.stringify(payload);
     const response = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
