@@ -459,7 +459,7 @@ async function askDesignAI(question, currentDamage) {
   const dmgList = (currentDamage||[]).filter(d=>d.enabled).map((d,i)=>({no:i+1,item:d.item,qty:d.qty,unit:d.unit}));
   try {
     const data = await callAI({
-        model: "claude-sonnet-4-5",
+        model: "claude-sonnet-5-5",
         max_tokens: 2000,
         messages: [{ role: "user", content: `현재 피해현황: ${JSON.stringify(dmgList)}\n\n사용자 요청: ${question}` }],
         system: `당신은 30년 경력의 토목직 공무원이자 소규모주민숙원사업 설계 전문가입니다.\n이 사업은 단순 하자보수가 아닌 【개량공법에 의한 전면적 개선설계】입니다.\n기존 구조물의 근본적 문제를 해결하는 개량 방향으로 답변하세요.\n\n사용자의 요청이 피해현황 수정/변경 요청인 경우:\n반드시 JSON으로만 응답: {"action":"modify","damage":[{"item":"복구공종명(석축찰쌓기,아스콘포장 등)","basis":"산출근거(폭×높이×길이=수량)","qty":숫자,"unit":"단위"}],"message":"수정내용요약"}\n\n설계/공법/기준 질문인 경우:\nJSON으로 응답: {"action":"answer","message":"상세하고 전문적인 답변. 관련 설계기준(KDS 등) 구체적 인용. 실무 관점의 장단점, 적용조건, 시공방법 포함. 최소 300자 이상."}\n\n참고: 하천설계기준(2019), KDS 51 40 15 석축, KDS 14 20 72 옹벽, KDS 11 80 05 토류벽, 자연재해대책법, 2025 충북 일위대가`
@@ -543,7 +543,7 @@ export default function App(){
       });
       const base64=await compressImage(photoFile);
       const mt="image/jpeg";
-      const resp_data=await callAI({model:"claude-sonnet-4-5",max_tokens:1500,system:"토목 수해복구 설계 전문가. 반드시 유효한 JSON만 응답. 다른 텍스트 금지. 문자열 내 줄바꿈 금지. 짧고 간결하게.",messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:mt,data:base64}},{type:"text",text:`사진을 분석하여 아래 JSON 형식으로만 응답하세요.
+      const resp_data=await callAI({model:"claude-sonnet-5-5",max_tokens:1500,system:"토목 수해복구 설계 전문가. 반드시 유효한 JSON만 응답. 다른 텍스트 금지. 문자열 내 줄바꿈 금지. 짧고 간결하게.",messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:mt,data:base64}},{type:"text",text:`사진을 분석하여 아래 JSON 형식으로만 응답하세요.
 {"recovery":{"method":"복구방침 한줄 요약","steps":["시공순서1","시공순서2"]},"damage":[{"item":"복구공종명","basis":"폭Xm x 높이Ym x 연장Zm = 수량","qty":숫자,"unit":"단위"}]}
 
 규칙:
@@ -691,7 +691,7 @@ export default function App(){
       const currentDamage = damage.filter(d=>d.enabled).map((d,i)=>`${i+1}. ${d.item} (${d.qty}${d.unit}) - ${d.basis}`).join("\n");
 
       const resp_raw = await callAI({
-          model:"claude-sonnet-4-5", max_tokens:1500,
+          model:"claude-sonnet-5-5", max_tokens:1500,
           system: `당신은 30년 경력의 토목직 공무원이자 수해복구 설계 전문가입니다.
 
 사용자가 피해현황 수정을 요청하면 반드시 아래 JSON을 응답 맨 앞에 포함하고, 그 뒤에 설명을 추가하세요:
@@ -1268,7 +1268,7 @@ ${currentDamage || "(없음)"}
     const curItems=items.filter(i=>i.enabled).map(i=>`${i.cat} ${i.name} ${i.spec||""} ${i.qty}${i.unit} ${i.priceId}`).join("\n");
     const dmgList=damage.filter(d=>d.enabled).map(d=>`${d.item} ${d.qty}${d.unit} (${d.basis})`).join("\n");
     try{
-      const resp=await callAI({model:"claude-sonnet-4-5",max_tokens:2500,
+      const resp=await callAI({model:"claude-sonnet-5-5",max_tokens:2500,
         system:"토목 수해복구 설계 검토 전문가. 반드시 유효한 JSON만 응답. 문자열 값에 줄바꿈 넣지 마라. reason은 반드시 20자 이내로 짧게.",
         messages:[{role:"user",content:`설계내역서 검증에서 아래 경고가 발생했습니다. 원인을 분석하고 수정사항을 JSON으로 응답하세요.
 
