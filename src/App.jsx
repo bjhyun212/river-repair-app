@@ -712,26 +712,34 @@ ${currentDamage || "(없음)"}
       const data = resp_raw;
       let text = data.content?.map(c=>c.type==="text"?c.text:"").join("")||"";
 
-      // 데이터 변경 JSON이 포함되어 있는지 확인
-      const dmgMatch = text.match(/<!--DAMAGE_UPDATE-->\s*(\{[\s\S]*?\})\s*<!--\/DAMAGE_UPDATE-->/);
-      if(dmgMatch){
+      // 데이터 변경 JSON이 포함되어 있는지 확인 (다양한 형태 대응)
+      const dmgMatch = text.match(/<!--\s*DAMAGE_UPDATE\s*-->\s*([\s\S]*?)<!--\s*\/?\s*DAMAGE_UPDATE\s*-->/);
+      // JSON 블록이 없더라도 {"damage":[ 패턴 직접 검색
+      const fallbackJson = !dmgMatch && text.match(/\{[\s\S]*?"damage"\s*:\s*\[[\s\S]*?\]\s*\}/);
+      const jsonStr = dmgMatch ? dmgMatch[1].trim() : (fallbackJson ? fallbackJson[0] : null);
+
+      if(jsonStr){
+        let updated = false;
         try{
-          const upd = JSON.parse(dmgMatch[1]);
-          if(upd.damage?.length>0){
+          const upd = robustJsonParse(jsonStr) || JSON.parse(jsonStr);
+          if(upd?.damage?.length>0){
             setDamage(upd.damage.map((d,i)=>({id:Date.now()+i, item:d.item, basis:d.basis, qty:d.qty, unit:d.unit, enabled:true})));
+            updated = true;
           }
-          // 설계물량도 업데이트하면 반영
-          if(upd.designItems?.length>0){
+          if(upd?.designItems?.length>0){
             _nid=200;
             setItems(upd.designItems.map((d,i)=>({id:i+1,cat:d.cat||"4.",name:d.name,spec:d.spec||"",unit:d.unit||"m²",qty:d.qty||0,priceId:d.priceId||"",labor:0,material:0,expense:0,enabled:true})));
+            updated = true;
           }
-          if(upd.recovery){
+          if(upd?.recovery){
             setRecoveryPlan({method:upd.recovery.method||recoveryPlan.method,steps:upd.recovery.steps||recoveryPlan.steps});
+            updated = true;
           }
         }catch(je){console.error("JSON파싱오류",je)}
-        // JSON 태그 제거하여 설명만 표시
-        text = text.replace(/<!--DAMAGE_UPDATE-->[\s\S]*?<!--\/DAMAGE_UPDATE-->/,"").trim();
-        text = "✅ 피해현황이 수정되었습니다.\n\n" + text;
+        // JSON 태그 및 JSON 블록 제거하여 설명만 표시 (파싱 성공 여부 무관)
+        text = text.replace(/<!--\s*DAMAGE_UPDATE\s*-->[\s\S]*?<!--\s*\/?\s*DAMAGE_UPDATE\s*-->/g,"").trim();
+        text = text.replace(/\{[\s\S]*?"damage"\s*:\s*\[[\s\S]*?\]\s*\}/g,"").trim();
+        text = (updated ? "✅ 피해현황이 수정되었습니다.\n\n" : "⚠️ 데이터 반영에 실패했습니다. 다시 시도해주세요.\n\n") + (text || "");
       }
 
       setChatLog(p=>p.map(m=>m.text==="⏳ AI 처리 중..."?{...m,text:text||"처리 완료"}:m));
